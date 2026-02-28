@@ -1,0 +1,69 @@
+# 1. Simulates a CrashLoopBackOff (App constantly crashing)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: error-crashloop
+  labels:
+    app: broken-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: error-crashloop
+  template:
+    metadata:
+      labels:
+        app: error-crashloop
+    spec:
+      containers:
+      - name: crash-container
+        image: busybox
+        # Exits with a fatal error code every 5 seconds
+        command: ["/bin/sh", "-c", "echo 'Simulating a fatal application error...'; sleep 5; exit 1"]
+
+---
+# 2. Simulates an ImagePullBackOff (Typo in the image tag)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: error-imagepull
+  labels:
+    app: broken-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: error-imagepull
+  template:
+    metadata:
+      labels:
+        app: error-imagepull
+    spec:
+      containers:
+      - name: bad-image-container
+        image: nginx:this-tag-does-not-exist-12345
+
+---
+# 3. Simulates a Pending state (Impossible resource requests)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: error-pending
+  labels:
+    app: broken-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: error-pending
+  template:
+    metadata:
+      labels:
+        app: error-pending
+    spec:
+      containers:
+      - name: greedy-container
+        image: nginx
+        resources:
+          requests:
+            cpu: "1000" # Requests 1000 CPU cores, forcing it to stay Pending forever
